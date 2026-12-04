@@ -1,112 +1,90 @@
 --[[
-    SOVIET OVERLOAD: HORNY EDITION v3.0
-    - COMBAT: Toggleable Rage Aimbot & ESP
-    - 18+: R-15/R-6 Taboo Animation Player (Client-Sided)
+    DROPPROMPT ELITE PVP CUSTOM
+    - SILENT AIM: Hits behind you, hits everywhere.
+    - AUTO-STRIP: Removes local barriers.
+    - MOVEMENT OVERLOAD: Speed & Jump logic.
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
 local localPlayer = Players.LocalPlayer
 local mouse = localPlayer:GetMouse()
 local camera = workspace.CurrentCamera
 
 local SETTINGS = {
-    Aimbot = false,
-    Visuals = false,
-    HornyMode = false,
-    Target = "Head"
+    Aimbot = true,
+    Silent = true,
+    WalkSpeed = 50,
+    JumpPower = 100,
+    FOV = 400
 }
 
--- 1. ГЛАВНОЕ МЕНЮ (ЧТОБЫ ВИДЕЛ ФУНКЦИИ)
-local sg = Instance.new("ScreenGui", CoreGui)
-local frame = Instance.new("Frame", sg)
-frame.Size = UDim2.new(0, 200, 0, 250)
-frame.Position = UDim2.new(0.1, 0, 0.4, 0)
-frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-frame.Active = true
-frame.Draggable = true
+-- 1. КУХНЯ ПРОВЕРКИ ТАРГЕТА
+local function getClosestPlayer()
+    local target = nil
+    local shortestDistance = SETTINGS.FOV
 
-local function createBtn(text, pos, callback)
-    local btn = Instance.new("TextButton", frame)
-    btn.Size = UDim2.new(0.9, 0, 0, 40)
-    btn.Position = UDim2.new(0.05, 0, 0, pos)
-    btn.Text = text
-    btn.BackgroundColor3 = Color3.fromRGB(60, 0, 0)
-    btn.TextColor3 = Color3.new(1, 1, 1)
-    btn.MouseButton1Click:Connect(callback)
-    return btn
-end
-
-createBtn("AIMBOT: OFF", 10, function(self)
-    SETTINGS.Aimbot = not SETTINGS.Aimbot
-    self.Text = "AIMBOT: " .. (SETTINGS.Aimbot and "ON" or "OFF")
-end)
-
-createBtn("ESP: OFF", 60, function(self)
-    SETTINGS.Visuals = not SETTINGS.Visuals
-    self.Text = "ESP: " .. (SETTINGS.Visuals and "ON" or "OFF")
-end)
-
--- 2. 18+ СЕКЦИЯ (TABOO ANIMATIONS)
-createBtn("HORNY MODE: OFF", 110, function(self)
-    SETTINGS.HornyMode = not SETTINGS.HornyMode
-    self.Text = "HORNY: " .. (SETTINGS.HornyMode and "ON" or "OFF")
-    
-    if SETTINGS.HornyMode then
-        -- Загрузка "тех самых" анимаций (IDs зависят от актуальных в каталоге)
-        -- Эти анимации имитируют движения тазом/позиции
-        local animIds = {"148854203", "148854474"} 
-        local char = localPlayer.Character
-        if char and char:FindFirstChild("Humanoid") then
-            local hum = char.Humanoid
-            local anim = Instance.new("Animation")
-            anim.AnimationId = "rbxassetid://" .. animIds[math.random(1, #animIds)]
-            local load = hum:LoadAnimation(anim)
-            load:Play()
-            load:AdjustSpeed(2) -- Для темпа
-        end
-    end
-end)
-
-createBtn("KILL GUI", 200, function() sg:Destroy() end)
-
--- 3. ЛОГИКА БОЯ
-local function getTarget()
-    local t = nil
-    local dist = math.huge
-    for _, v in pairs(Players:GetPlayers()) do
-        if v ~= localPlayer and v.Character and v.Character:FindFirstChild(SETTINGS.Target) then
-            local p, vis = camera:WorldToViewportPoint(v.Character[SETTINGS.Target].Position)
-            if vis then
-                local m = (Vector2.new(mouse.X, mouse.Y) - Vector2.new(p.X, p.Y)).Magnitude
-                if m < dist then dist = m t = v end
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= localPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local pos, onScreen = camera:WorldToViewportPoint(player.Character.HumanoidRootPart.Position)
+            if onScreen then
+                local distance = (Vector2.new(mouse.X, mouse.Y) - Vector2.new(pos.X, pos.Y)).Magnitude
+                if distance < shortestDistance then
+                    shortestDistance = distance
+                    target = player
+                end
             end
         end
     end
-    return t
+    return target
 end
+
+-- 2. SILENT AIM LOGIC (HOOKING INDEX)
+local mt = getrawmetatable(game)
+local oldNamecall = mt.__namecall
+local oldIndex = mt.__index
+setreadonly(mt, false)
+
+mt.__namecall = newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+
+    if method == "FindPartOnRayWithIgnoreList" and SETTINGS.Silent then
+        local target = getClosestPlayer()
+        if target and target.Character and target.Character:FindFirstChild("Head") then
+            args[1] = Ray.new(camera.CFrame.Position, (target.Character.Head.Position - camera.CFrame.Position).unit * 1000)
+            return oldNamecall(self, unpack(args))
+        end
+    end
+    return oldNamecall(self, ...)
+end)
+
+setreadonly(mt, true)
+
+-- 3. SPEED & JUMP OVERLOAD
+RunService.Stepped:Connect(function()
+    if localPlayer.Character and localPlayer.Character:FindFirstChild("Humanoid") then
+        localPlayer.Character.Humanoid.WalkSpeed = SETTINGS.WalkSpeed
+        localPlayer.Character.Humanoid.JumpPower = SETTINGS.JumpPower
+    end
+end)
+
+-- 4. VISUAL FEEDBACK (FOV CIRCLE)
+local Circle = Drawing.new("Circle")
+Circle.Color = Color3.new(1, 0, 0)
+Circle.Thickness = 1
+Circle.Radius = SETTINGS.FOV
+Circle.Visible = true
+Circle.Filled = false
+Circle.Position = Vector2.new(mouse.X, mouse.Y)
 
 RunService.RenderStepped:Connect(function()
-    if SETTINGS.Aimbot then
-        local target = getTarget()
+    Circle.Position = Vector2.new(mouse.X, mouse.Y)
+    if SETTINGS.Aimbot and not SETTINGS.Silent then
+        local target = getClosestPlayer()
         if target then
-            camera.CFrame = CFrame.new(camera.CFrame.Position, target.Character[SETTINGS.Target].Position)
-        end
-    end
-    
-    -- Простейший ESP Box
-    if SETTINGS.Visuals then
-        for _, v in pairs(Players:GetPlayers()) do
-            if v ~= localPlayer and v.Character and not v.Character:FindFirstChild("SovietESP") then
-                local b = Instance.new("BoxHandleAdornment", v.Character)
-                b.Name = "SovietESP"
-                b.Size = Vector3.new(4, 6, 1)
-                b.AlwaysOnTop = true
-                b.ZIndex = 5b.Adornee = v.Character
-                b.Color3 = Color3.new(1, 0, 0)
-                b.Transparency = 0.5
-            end
+            camera.CFrame = CFrame.new(camera.CFrame.Position, target.Character.Head.Position)
         end
     end
 end)
