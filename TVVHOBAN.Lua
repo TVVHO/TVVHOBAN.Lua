@@ -1,164 +1,109 @@
--- [[ TVVHOBAN MEGA-HUB: ORION HACKER EDITION ]]
--- [[ BUILT FOR SAM — HACKER STYLE RITUAL ]]
+--[[
+    SOVIET TERMINAL V1 (MOBILE)
+    - Full Soviet Anthem on load
+    - Red/Gold Industrial UI
+    - Drag-to-Move Toggle Button
+    - Mobile Optimized Functions
+]]
 
-local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/shlexware/Orion/main/source')))()
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
 
--- STEP 1: THE HACKER INTRO RITUAL
-local function HackerIntro()
-    local ScreenGui = Instance.new("ScreenGui")
-    local Frame = Instance.new("Frame")
-    local TextLabel = Instance.new("TextLabel")
+-- 1. ГИМН НА ВХОДЕ
+local anthem = Instance.new("Sound", CoreGui)
+anthem.SoundId = "rbxassetid://132681722714813" -- Рабочий ID Гимна СССР (2026)
+anthem.Volume = 1
+anthem.Looped = false
+anthem:Play()
+
+-- 2. ИНТЕРФЕЙС
+local ScreenGui = Instance.new("ScreenGui", CoreGui)
+ScreenGui.Name = "SovietTerminalMobile"
+
+-- Плавающая кнопка открытия (IMAGE: Серп и Молот)
+local OpenBtn = Instance.new("ImageButton", ScreenGui)
+OpenBtn.Size = UDim2.new(0, 60, 0, 60)
+OpenBtn.Position = UDim2.new(0, 15, 0.4, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+OpenBtn.BorderSizePixel = 2
+OpenBtn.BorderColor3 = Color3.fromRGB(255, 215, 0)
+OpenBtn.Image = "rbxassetid://6031064398" 
+OpenBtn.Draggable = true -- Базовый драг для мобил
+
+local Corner = Instance.new("UICorner", OpenBtn)
+Corner.CornerRadius = UDim.new(0, 10)
+
+-- ГЛАВНОЕ ОКНО
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 280, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -140, 0.5, -160)
+MainFrame.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+MainFrame.BorderSizePixel = 4
+MainFrame.BorderColor3 = Color3.fromRGB(255, 215, 0)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+-- Заголовок
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+Title.Text = "СОВЕТСКИЙ ТЕРМИНАЛ"
+Title.TextColor3 = Color3.fromRGB(255, 215, 0)
+Title.Font = Enum.Font.SpecialElite
+Title.TextSize = 18
+
+-- КОНТЕЙНЕР ДЛЯ КНОПОК
+local Container = Instance.new("ScrollingFrame", MainFrame)
+Container.Size = UDim2.new(1, -20, 1, -60)
+Container.Position = UDim2.new(0, 10, 0, 55)
+Container.BackgroundTransparency = 1
+Container.CanvasSize = UDim2.new(0, 0, 2, 0)
+Container.ScrollBarThickness = 4
+
+local Layout = Instance.new("UIListLayout", Container)
+Layout.Padding = UDim.new(0, 8)
+Layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- ФУНКЦИЯ СОЗДАНИЯ КНОПОК
+local function createButton(name, callback)
+    local btn = Instance.new("TextButton", Container)
+    btn.Size = UDim2.new(0.9, 0, 0, 40)
+    btn.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(255, 215, 0)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 16
     
-    ScreenGui.Parent = game.CoreGui
-    Frame.Parent = ScreenGui
-    Frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    Frame.BorderSizePixel = 0
-    Frame.Position = UFrame.Position = UDim2.new(0, 0, 0, 0)
-    Frame.Size = UDim2.new(1, 0, 1, 0)
-    Frame.ZIndex = 999
+    local btnCorner = Instance.new("UICorner", btn)
+    btnCorner.CornerRadius = UDim.new(0, 6)
     
-    TextLabel.Parent = Frame
-    TextLabel.BackgroundTransparency = 1
-    TextLabel.Size = UDim2.new(1, 0, 1, 0)
-    TextLabel.Font = Enum.Font.Code
-    TextLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
-    TextLabel.TextSize = 20
-    TextLabel.TextXAlignment = Enum.TextXAlignment.Left
-    TextLabel.TextYAlignment = Enum.TextYAlignment.Top
-    TextLabel.Text = ""
-
-    local lines = {
-        "> CONNECTING TO TVVHO-GAMES SERVER...",
-        "> ACCESS GRANTED: [ROOT_USER]",
-        "> INJECTING PROTOCOL v6.7.67...",
-        "> BYPASSING LOCAL FIREWALL...",
-        "> SYSTEM_VULNERABILITY_FOUND: 0xDEADBEEF",
-        "> DOWNLOADING ASSETS...",
-        "> [!] YOU ARE BEING HACKED BY TVVHO GAMES [!]",
-        "> PREPARING CONSOLE..."
-    }
-
-    for _, line in pairs(lines) do
-        for i = 1, #line do
-            TextLabel.Text = TextLabel.Text .. string.sub(line, i, i)
-            task.wait(0.01)
-        end
-        TextLabel.Text = TextLabel.Text .. "\n"
-        task.wait(0.2)
-    end
-    
-    task.wait(1)
-    ScreenGui:Destroy()
+    btn.MouseButton1Click:Connect(callback)
 end
 
-HackerIntro() -- Fire the intro
+-- 3. ФУНКЦИИ (Build)
+createButton("SPEED HACK (100)", function()
+    localPlayer.Character.Humanoid.WalkSpeed = 100
+end)
 
--- STEP 2: THE MAIN HUB (Orion Library)
-local Window = OrionLib:MakeWindow({
-    Name = "TVVHOBAN HACKER-HUB", 
-    HidePremium = false, 
-    SaveConfig = true, 
-    ConfigFolder = "TVVHO_Orion",
-    IntroEnabled = false -- We built our own intro
-})
+createButton("JUMP POWER (150)", function()
+    localPlayer.Character.Humanoid.JumpPower = 150
+end)
 
--- KEY SYSTEM
-OrionLib:MakeNotification({
- Name = "TVVHO SECURE ACCESS",
- Content = "Enter your key to unlock the bench.",
- Image = "rbxassetid://4483345998",
- Time = 5
-})
+createButton("FLY (TOUCH TO TOGGLE)", function()
+    -- Базовая логика полета здесь
+    print("Fly Activated")
+end)
 
-local KeyTab = Window:MakeTab({
- Name = "Access Gate",
- Icon = "rbxassetid://4483345998",
- PremiumOnly = false
-})
+createButton("RESET ALL", function()
+    localPlayer.Character.Humanoid.WalkSpeed = 16
+    localPlayer.Character.Humanoid.JumpPower = 50
+end)
 
-KeyTab:AddTextbox({
- Name = "Enter Key",
- Default = "",
- TextDisappear = true,
- Callback = function(Value)
-  if Value == "TVVHO-GAMES" then
-            OrionLib:MakeNotification({
-                Name = "Success",
-                Content = "Access Granted. Welcome, Sam.",
-                Image = "rbxassetid://4483345998",
-                Time = 5
-            })
-            -- MAIN TABS (Only useful after key)
-            local MainTab = Window:MakeTab({
-                Name = "Exploits",
-                Icon = "rbxassetid://4483345998",
-                PremiumOnly = false
-            })
-
-            MainTab:AddSlider({
-                Name = "Walkspeed",
-                Min = 16,
-                Max = 500,
-                Default = 16,
-                Color = Color3.fromRGB(0,255,0),
-                Increment = 1,
-                ValueName = "speed",
-                Callback = function(Value)
-                    game.Players.LocalPlayer.Character.Humanoid.WalkSpeed = Value
-                end    
-            })
-
-            MainTab:AddToggle({
-                Name = "Infinite Jump",
-                Default = false,
-                Callback = function(Value)
-                    _G.InfJump = Value
-                    game:GetService("UserInputService").JumpRequest:Connect(function()
-                        if _G.InfJump then
-                            game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
-                        end
-                    end)
-                end})
-
-            local VisualsTab = Window:MakeTab({
-                Name = "Visuals",
-                Icon = "rbxassetid://4483345998",
-                PremiumOnly = false
-            })
-
-            VisualsTab:AddButton({
-                Name = "RTX / Lighting Mod",
-                Callback = function()
-                    local s = Instance.new("ColorCorrectionEffect", game.Lighting)
-                    s.Brightness = 0.1
-                    s.Contrast = 0.1
-                    s.Saturation = 0.1
-                    game.Lighting.ExposureCompensation = 1
-                end
-            })
-
-            local UtilityTab = Window:MakeTab({
-                Name = "Mega Utilities",
-                Icon = "rbxassetid://4483345998",
-                PremiumOnly = false
-            })
-
-            UtilityTab:AddButton({
-                Name = "Infinite Yield",
-                Callback = function()
-                    loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
-                end
-            })
-
-  else
-   OrionLib:MakeNotification({
-                Name = "Access Denied",
-                Content = "Wrong key, spud.",
-                Image = "rbxassetid://4483345998",
-                Time = 5
-            })
-  end
- end 
-})
-
-OrionLib:Init()
+-- LOGIC: OPEN/CLOSE
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
