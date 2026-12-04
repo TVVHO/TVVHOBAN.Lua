@@ -1,118 +1,112 @@
 --[[
-    SOVIET OVERLOAD ELITE v2.0
-    - ACCESS: HWID-Simulated Key Gate
-    - COMBAT: Instant Head-Snap + Rapid-Fire Trigger
-    - VISUALS: Simple Box ESP (Target tracking)
+    SOVIET OVERLOAD: HORNY EDITION v3.0
+    - COMBAT: Toggleable Rage Aimbot & ESP
+    - 18+: R-15/R-6 Taboo Animation Player (Client-Sided)
 ]]
 
--- 1. СЕРВИСЫ
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 local localPlayer = Players.LocalPlayer
 local mouse = localPlayer:GetMouse()
 local camera = workspace.CurrentCamera
 
--- 2. НАСТРОЙКИ
 local SETTINGS = {
-    Key = "soviet-2026-x", -- Твой ключ
-    Access = false,
-    AimbotEnabled = true,
-    AutoFire = true,
-    TargetPart = "Head",
-    Smoothing = 1 -- Rage mode (1 = instant)
+    Aimbot = false,
+    Visuals = false,
+    HornyMode = false,
+    Target = "Head"
 }
 
--- 3. KEY SYSTEM GUI
-local function createKeyGui()
-    local sg = Instance.new("ScreenGui", CoreGui)
-    sg.Name = "SovietKeySystem"
+-- 1. ГЛАВНОЕ МЕНЮ (ЧТОБЫ ВИДЕЛ ФУНКЦИИ)
+local sg = Instance.new("ScreenGui", CoreGui)
+local frame = Instance.new("Frame", sg)
+frame.Size = UDim2.new(0, 200, 0, 250)
+frame.Position = UDim2.new(0.1, 0, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Active = true
+frame.Draggable = true
 
-    local main = Instance.new("Frame", sg)
-    main.Size = UDim2.new(0, 350, 0, 180)
-    main.Position = UDim2.new(0.5, -175, 0.5, -90)
-    main.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
-    main.BorderSizePixel = 2
-    main.BorderColor3 = Color3.fromRGB(200, 0, 0)
-
-    local title = Instance.new("TextLabel", main)
-    title.Size = UDim2.new(1, 0, 0, 40)
-    title.Text = "SOVIET OVERLOAD | ACCESS"
-    title.TextColor3 = Color3.new(1, 1, 0)
-    title.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-    title.Font = Enum.Font.SourceSansBold
-    title.TextSize = 20
-
-    local input = Instance.new("TextBox", main)
-    input.Size = UDim2.new(0.8, 0, 0, 45)
-    input.Position = UDim2.new(0.1, 0, 0.35, 0)
-    input.Text = ""
-    input.PlaceholderText = "Paste Key..."
-    input.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-    input.TextColor3 = Color3.new(1, 1, 1)
-
-    local btn = Instance.new("TextButton", main)
-    btn.Size = UDim2.new(0.5, 0, 0, 35)
-    btn.Position = UDim2.new(0.25, 0, 0.75, 0)
-    btn.Text = "ACTIVATE"
-    btn.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+local function createBtn(text, pos, callback)
+    local btn = Instance.new("TextButton", frame)
+    btn.Size = UDim2.new(0.9, 0, 0, 40)
+    btn.Position = UDim2.new(0.05, 0, 0, pos)
+    btn.Text = text
+    btn.BackgroundColor3 = Color3.fromRGB(60, 0, 0)
     btn.TextColor3 = Color3.new(1, 1, 1)
-
-    btn.MouseButton1Click:Connect(function()
-        if input.Text == SETTINGS.Key then
-            SETTINGS.Access = true
-            sg:Destroy()
-            print("Access Granted. Happy hunting.")
-        else
-            input.Text = "INVALID KEY"
-            wait(1)
-            input.Text = ""
-        end
-    end)
+    btn.MouseButton1Click:Connect(callback)
+    return btn
 end
 
--- 4. ПОИСК ЦЕЛИ
-local function getClosestPlayer()
-    local target = nil
-    local shortestDist = math.huge
+createBtn("AIMBOT: OFF", 10, function(self)
+    SETTINGS.Aimbot = not SETTINGS.Aimbot
+    self.Text = "AIMBOT: " .. (SETTINGS.Aimbot and "ON" or "OFF")
+end)
 
-    for _, v in pairs(Players:GetPlayers()) do
-        if v ~= localPlayer and v.Character and v.Character:FindFirstChild(SETTINGS.TargetPart) and v.Character:FindFirstChild("Humanoid") and v.Character.Humanoid.Health > 0 then
-            local pos, onScreen = camera:WorldToViewportPoint(v.Character[SETTINGS.TargetPart].Position)
-            
-            if onScreen then
-                local mag = (Vector2.new(mouse.X, mouse.Y) - Vector2.new(pos.X, pos.Y)).Magnitude
-                if mag < shortestDist then
-                    shortestDist = mag
-                    target = v
-                end
-            end
-        end
-    end
-    return target
-end
+createBtn("ESP: OFF", 60, function(self)
+    SETTINGS.Visuals = not SETTINGS.Visuals
+    self.Text = "ESP: " .. (SETTINGS.Visuals and "ON" or "OFF")
+end)
 
--- 5. ГЛАВНЫЙ ЦИКЛ (RAGE LOGIC)
-RunService.RenderStepped:Connect(function()
-    if not SETTINGS.Access then return end
-
-    local target = getClosestPlayer()
+-- 2. 18+ СЕКЦИЯ (TABOO ANIMATIONS)
+createBtn("HORNY MODE: OFF", 110, function(self)
+    SETTINGS.HornyMode = not SETTINGS.HornyMode
+    self.Text = "HORNY: " .. (SETTINGS.HornyMode and "ON" or "OFF")
     
-    if target and SETTINGS.AimbotEnabled then
-        local targetPos = target.Character[SETTINGS.TargetPart].Position
-        
-        -- Rage Aim: Моментальный лок камеры
-        camera.CFrame = CFrame.new(camera.CFrame.Position, targetPos)
-        
-        -- Auto Fire: Автокликер
-        if SETTINGS.AutoFire then
-            mouse1press()
-            task.wait() -- Минимальная задержка для регистрации
-            mouse1release()
+    if SETTINGS.HornyMode then
+        -- Загрузка "тех самых" анимаций (IDs зависят от актуальных в каталоге)
+        -- Эти анимации имитируют движения тазом/позиции
+        local animIds = {"148854203", "148854474"} 
+        local char = localPlayer.Character
+        if char and char:FindFirstChild("Humanoid") then
+            local hum = char.Humanoid
+            local anim = Instance.new("Animation")
+            anim.AnimationId = "rbxassetid://" .. animIds[math.random(1, #animIds)]
+            local load = hum:LoadAnimation(anim)
+            load:Play()
+            load:AdjustSpeed(2) -- Для темпа
         end
     end
 end)
 
--- ЗАПУСК
-createKeyGui()
+createBtn("KILL GUI", 200, function() sg:Destroy() end)
+
+-- 3. ЛОГИКА БОЯ
+local function getTarget()
+    local t = nil
+    local dist = math.huge
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= localPlayer and v.Character and v.Character:FindFirstChild(SETTINGS.Target) then
+            local p, vis = camera:WorldToViewportPoint(v.Character[SETTINGS.Target].Position)
+            if vis then
+                local m = (Vector2.new(mouse.X, mouse.Y) - Vector2.new(p.X, p.Y)).Magnitude
+                if m < dist then dist = m t = v end
+            end
+        end
+    end
+    return t
+end
+
+RunService.RenderStepped:Connect(function()
+    if SETTINGS.Aimbot then
+        local target = getTarget()
+        if target then
+            camera.CFrame = CFrame.new(camera.CFrame.Position, target.Character[SETTINGS.Target].Position)
+        end
+    end
+    
+    -- Простейший ESP Box
+    if SETTINGS.Visuals then
+        for _, v in pairs(Players:GetPlayers()) do
+            if v ~= localPlayer and v.Character and not v.Character:FindFirstChild("SovietESP") then
+                local b = Instance.new("BoxHandleAdornment", v.Character)
+                b.Name = "SovietESP"
+                b.Size = Vector3.new(4, 6, 1)
+                b.AlwaysOnTop = true
+                b.ZIndex = 5b.Adornee = v.Character
+                b.Color3 = Color3.new(1, 0, 0)
+                b.Transparency = 0.5
+            end
+        end
+    end
+end)
